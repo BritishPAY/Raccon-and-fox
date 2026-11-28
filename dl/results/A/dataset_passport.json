@@ -1,0 +1,265 @@
+{
+  "source": "Kaggle: Google — Isolated Sign Language Recognition (asl-signs), train.csv",
+  "classes": [
+    "hello",
+    "bye",
+    "thankyou",
+    "please",
+    "yes",
+    "no",
+    "mom",
+    "dad",
+    "milk",
+    "water",
+    "food",
+    "drink",
+    "hungry",
+    "thirsty",
+    "sleep",
+    "bath",
+    "potty",
+    "happy",
+    "sad",
+    "cry",
+    "dog",
+    "cat",
+    "book",
+    "toy",
+    "outside"
+  ],
+  "feature_names": [
+    "shape_1_x",
+    "shape_1_y",
+    "shape_1_z",
+    "shape_2_x",
+    "shape_2_y",
+    "shape_2_z",
+    "shape_3_x",
+    "shape_3_y",
+    "shape_3_z",
+    "shape_4_x",
+    "shape_4_y",
+    "shape_4_z",
+    "shape_5_x",
+    "shape_5_y",
+    "shape_5_z",
+    "shape_6_x",
+    "shape_6_y",
+    "shape_6_z",
+    "shape_7_x",
+    "shape_7_y",
+    "shape_7_z",
+    "shape_8_x",
+    "shape_8_y",
+    "shape_8_z",
+    "shape_9_x",
+    "shape_9_y",
+    "shape_9_z",
+    "shape_10_x",
+    "shape_10_y",
+    "shape_10_z",
+    "shape_11_x",
+    "shape_11_y",
+    "shape_11_z",
+    "shape_12_x",
+    "shape_12_y",
+    "shape_12_z",
+    "shape_13_x",
+    "shape_13_y",
+    "shape_13_z",
+    "shape_14_x",
+    "shape_14_y",
+    "shape_14_z",
+    "shape_15_x",
+    "shape_15_y",
+    "shape_15_z",
+    "shape_16_x",
+    "shape_16_y",
+    "shape_16_z",
+    "shape_17_x",
+    "shape_17_y",
+    "shape_17_z",
+    "shape_18_x",
+    "shape_18_y",
+    "shape_18_z",
+    "shape_19_x",
+    "shape_19_y",
+    "shape_19_z",
+    "shape_20_x",
+    "shape_20_y",
+    "shape_20_z",
+    "loc_x",
+    "loc_y",
+    "hand_size",
+    "present"
+  ],
+  "frames": 32,
+  "records_total": 9514,
+  "records_kept": 8535,
+  "excluded": {
+    "рука найдена менее чем в 4 кадрах": 979
+  },
+  "participants": {
+    "train": [
+      16069,
+      22343,
+      26734,
+      27610,
+      29302,
+      30680,
+      34503,
+      36257,
+      37055,
+      49445,
+      55372,
+      61333,
+      62590
+    ],
+    "val": [
+      18796,
+      25571,
+      28656,
+      32319
+    ],
+    "test": [
+      2044,
+      4718,
+      37779,
+      53618
+    ]
+  },
+  "records_per_split": {
+    "train": 5549,
+    "test": 1564,
+    "val": 1422,
+    "excluded": 979
+  },
+  "records_per_class_and_split": {
+    "bath": {
+      "test": 55,
+      "train": 183,
+      "val": 43
+    },
+    "book": {
+      "test": 49,
+      "train": 208,
+      "val": 56
+    },
+    "bye": {
+      "test": 73,
+      "train": 244,
+      "val": 58
+    },
+    "cat": {
+      "test": 68,
+      "train": 226,
+      "val": 60
+    },
+    "cry": {
+      "test": 68,
+      "train": 229,
+      "val": 57
+    },
+    "dad": {
+      "test": 70,
+      "train": 216,
+      "val": 66
+    },
+    "dog": {
+      "test": 55,
+      "train": 227,
+      "val": 52
+    },
+    "drink": {
+      "test": 73,
+      "train": 243,
+      "val": 66
+    },
+    "food": {
+      "test": 71,
+      "train": 234,
+      "val": 75
+    },
+    "happy": {
+      "test": 65,
+      "train": 226,
+      "val": 51
+    },
+    "hello": {
+      "test": 52,
+      "train": 237,
+      "val": 61
+    },
+    "hungry": {
+      "test": 60,
+      "train": 209,
+      "val": 56
+    },
+    "milk": {
+      "test": 64,
+      "train": 230,
+      "val": 51
+    },
+    "mom": {
+      "test": 68,
+      "train": 235,
+      "val": 64
+    },
+    "no": {
+      "test": 53,
+      "train": 207,
+      "val": 47
+    },
+    "outside": {
+      "test": 45,
+      "train": 212,
+      "val": 62
+    },
+    "please": {
+      "test": 74,
+      "train": 223,
+      "val": 59
+    },
+    "potty": {
+      "test": 62,
+      "train": 202,
+      "val": 49
+    },
+    "sad": {
+      "test": 71,
+      "train": 243,
+      "val": 65
+    },
+    "sleep": {
+      "test": 62,
+      "train": 212,
+      "val": 54
+    },
+    "thankyou": {
+      "test": 42,
+      "train": 211,
+      "val": 51
+    },
+    "thirsty": {
+      "test": 52,
+      "train": 211,
+      "val": 47
+    },
+    "toy": {
+      "test": 66,
+      "train": 238,
+      "val": 46
+    },
+    "water": {
+      "test": 80,
+      "train": 217,
+      "val": 69
+    },
+    "yes": {
+      "test": 66,
+      "train": 226,
+      "val": 57
+    }
+  },
+  "left_hand_share": 0.4184359890687408
+}

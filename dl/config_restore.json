@@ -1,0 +1,19 @@
+{
+  "data_dir": "/kaggle/input/competitions/asl-signs",
+  "out_dir": "outputs_restore",
+  "window": 16,
+  "max_records": null,
+  "split": { "test_participants": 4, "val_participants": 4, "seed": 42 },
+  "gap_levels": [2, 6],
+  "train_gap_range": [1, 8],
+  "train": {
+    "epochs": 40,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "patience": 8,
+    "seeds": [42, 43, 44],
+    "rotate_deg": 15
+  },
+  "model": { "channels": 128, "bottleneck_grid": [16, 64] }
+}

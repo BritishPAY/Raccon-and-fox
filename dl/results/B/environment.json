@@ -1,0 +1,53 @@
+{
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "torch": "2.11.0+cpu",
+    "pyarrow": "23.0.1",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpu_threads": 2
+  },
+  "config": {
+    "data_dir": "/kaggle/input/competitions/asl-signs",
+    "out_dir": "outputs_restore",
+    "window": 16,
+    "max_records": null,
+    "split": {
+      "test_participants": 4,
+      "val_participants": 4,
+      "seed": 42
+    },
+    "gap_levels": [
+      2,
+      6
+    ],
+    "train_gap_range": [
+      1,
+      8
+    ],
+    "train": {
+      "epochs": 40,
+      "batch_size": 256,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "patience": 8,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "rotate_deg": 15
+    },
+    "model": {
+      "channels": 128,
+      "bottleneck_grid": [
+        16,
+        64
+      ]
+    }
+  },
+  "data_dir": "/kaggle/input/competitions/asl-signs",
+  "epochs_override": null
+}

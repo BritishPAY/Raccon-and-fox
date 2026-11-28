@@ -1,0 +1,53 @@
+{
+  "test_size": 1564,
+  "test_participants": [
+    2044,
+    4718,
+    37779,
+    53618
+  ],
+  "chosen_arch": "cnn",
+  "baseline_test_macro_f1": 0.8595902030476179,
+  "net_test_macro_f1_per_seed": {
+    "42": 0.8826643466863802,
+    "43": 0.8835343701878551,
+    "44": 0.8918470045356446
+  },
+  "net_test_macro_f1_mean": 0.8860152404699599,
+  "net_test_macro_f1_std": 0.005069155680351281,
+  "analysis_seed": 42,
+  "fixed_vs_baseline": 81,
+  "lost_vs_baseline": 47,
+  "top_confused_pairs": [
+    [
+      "please",
+      "happy",
+      0,
+      14
+    ],
+    [
+      "please",
+      "hungry",
+      8,
+      1
+    ],
+    [
+      "food",
+      "sleep",
+      0,
+      9
+    ],
+    [
+      "cry",
+      "toy",
+      6,
+      0
+    ],
+    [
+      "yes",
+      "bath",
+      0,
+      5
+    ]
+  ]
+}
