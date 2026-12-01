@@ -129,7 +129,10 @@ class Camera {
         const raw = res.landmarks?.[0] || null;
         this.draw(raw);
         const points = raw ? toIsotropic(raw, v.videoWidth, v.videoHeight) : null;
-        emit({ type: 'frame', points });
+        // raw: MediaPipe's own 0..1 coordinates; handed: MediaPipe's label (it assumes a mirrored
+        // image, so for this unmirrored video 'Left' is the signer's right hand)
+        const handed = (res.handednesses || res.handedness)?.[0]?.[0]?.categoryName || null;
+        emit({ type: 'frame', points, raw, handed });
         if (this.faceOn && this.faceLandmarker) {
           const fr = this.faceLandmarker.detectForVideo(v, performance.now());
           const cats = fr.faceBlendshapes?.[0]?.categories || [];

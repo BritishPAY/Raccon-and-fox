@@ -8,6 +8,7 @@ import { classify } from './classifier.js';
 import { isMotion } from './motion.js';
 import { wordIds } from './words.js';
 import { t, L, ui, sl } from './i18n.js';
+import { viewAI } from './dlpage.js';
 import { $, esc, S, handDiagram, lcard, createTrainer, confetti, toast, flushAchievements } from './ui.js';
 
 const app = $('#app');
@@ -30,13 +31,13 @@ function route() {
   // a duel link carries its sign language
   const linkSl = params.get('sl');
   if (linkSl && SIGN_LANGS[linkSl] && linkSl !== sl()) store.setSl(linkSl);
-  const views = { learn: viewLearn, lesson: viewLesson, quest: viewQuest, sprint: viewSprint, lab: viewLab, badges: viewBadges, daily: viewDaily, culture: viewCulture };
-  const usesCamera = ['lesson', 'quest', 'sprint', 'lab', 'daily', 'culture'].includes(page);
+  const views = { learn: viewLearn, lesson: viewLesson, quest: viewQuest, sprint: viewSprint, lab: viewLab, badges: viewBadges, daily: viewDaily, culture: viewCulture, ai: () => (cleanup = viewAI(app)) };
+  const usesCamera = ['lesson', 'quest', 'sprint', 'lab', 'daily', 'culture', 'ai'].includes(page);
   if (!usesCamera) camera.stop();
   renderChrome();
   (views[page] || viewHome)(id, params);
   const navPage = { lesson: 'learn', lab: 'learn', daily: 'learn' }[page] || page || 'home';
-  if (page !== 'culture') camera.enableFace(false);
+  if (page !== 'culture' && page !== 'ai') camera.enableFace(false);
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.page === navPage));
   window.scrollTo(0, 0);
 }
