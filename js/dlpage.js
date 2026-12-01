@@ -5,12 +5,12 @@
 import { camera } from './camera.js';
 import { signFeatures, recognize, restoreInputs, restore, maskedMae, gapMask, warmUp, WINDOW, NOSE, EYE_R, EYE_L } from './dl.js';
 import { $, esc } from './ui.js';
+import { DL_SIGNS, DL_BY_ID, videoUrl } from './dlsigns.js';
+import { WORDS } from './words.js';
 
 const REPO = 'https://github.com/BritishPAY/raccon-and-fox';
 const PALM_MM = 90; // palm length (wrist → middle-finger knuckle) of an adult, about 9 cm
 
-const SIGN_RU = { hello: 'привет', bye: 'пока', thankyou: 'спасибо', please: 'пожалуйста', yes: 'да', no: 'нет', mom: 'мама', dad: 'папа', milk: 'молоко', water: 'вода', food: 'еда', drink: 'пить', hungry: 'голоден', thirsty: 'хочу пить', sleep: 'спать', bath: 'купаться', potty: 'горшок', happy: 'радость', sad: 'грусть', cry: 'плакать', dog: 'собака', cat: 'кошка', book: 'книга', toy: 'игрушка', outside: 'на улицу' };
-const SIGNS = Object.keys(SIGN_RU);
 
 const TXT = {
   ru: {
@@ -22,11 +22,13 @@ const TXT = {
     models: { loading: 'Нейросети загружаются…', ready: 'Обе нейросети загружены: 0,7 МБ и 0,9 МБ', err: 'Не удалось загрузить нейросети. Проверьте интернет и обновите страницу.' },
     tabA: 'N.1 · Какой это жест?', tabB: 'N.2 · Где была рука?',
     aWho: 'Работа Мусанапа Айдемира', aSub: 'Покажите один из 25 жестов. Нейросеть 1D-CNN смотрит на 32 кадра: форму кисти, место руки относительно лица и движение.',
-    aGo: 'Показать жест', aReady: 'Приготовьтесь: {n}', aRec: 'Показывайте жест…', aThink: 'Нейросеть думает…',
+    pick: '1. Выберите жест', howTitle: 'Как показать', two: 'Это жест двумя руками. Модель смотрит только на ведущую руку, поэтому достаточно правильно показать её движение.', video: 'Видео с живым человеком ↗', place: 'Жёлтый кружок на анимации — место, куда идёт рука.',
+    show: '2. Покажите его в камеру', showTip: 'Встаньте так, чтобы в кадре были лицо и рука. После отсчёта покажите жест один раз, в обычном темпе.',
+    aGo: 'Показать «{s}»', hit: '✓ Модель узнала жест', miss: 'Модель увидела другой жест', want: 'Для «{s}» модель дала {p}%.', aReady: 'Приготовьтесь: {n}', aRec: 'Показывайте жест…', aThink: 'Нейросеть думает…',
     aNoHand: 'Рука почти не была видна. Держите руку и лицо в кадре и попробуйте ещё раз.',
     aNoFace: 'Лицо не было видно — место жеста не учтено, ответ может быть хуже.',
     hand: 'Рука', auto: 'авто', right: 'правая', left: 'левая', sawLeft: 'левая — отразили зеркально, как при обучении', sawRight: 'правая',
-    top: 'Нейросеть считает, что это', others: 'Другие варианты', signs: '25 жестов, которые знает модель',
+    top: 'Нейросеть считает, что это', others: 'Другие варианты',
     aModel: 'Модель: 1D-CNN, 180 тыс. параметров. На тесте (4 человека, которых модель не видела) узнаёт верно 88–89 % жестов.',
     aWarn: 'Обучена на видео со смартфонов; с веб-камерой и в другом освещении может ошибаться чаще.',
     bWho: 'Работа Роговой Ксении', bSub: 'Записываем 16 кадров руки, сами стираем середину и сравниваем, как её дорисовывают прямая линия и нейросеть, с тем, что было на самом деле.',
@@ -63,11 +65,13 @@ const TXT = {
     models: { loading: 'Loading the networks…', ready: 'Both networks loaded: 0.7 MB and 0.9 MB', err: 'Could not load the networks. Check your connection and reload.' },
     tabA: 'N.1 · Which sign?', tabB: 'N.2 · Where was the hand?',
     aWho: 'Coursework by Musanap Aidemir', aSub: 'Show one of 25 signs. The 1D-CNN looks at 32 frames: handshape, where the hand is relative to the face, and movement.',
-    aGo: 'Show a sign', aReady: 'Get ready: {n}', aRec: 'Sign now…', aThink: 'Thinking…',
+    pick: '1. Pick a sign', howTitle: 'How to show', two: 'This sign uses two hands. The model only looks at the dominant hand, so showing its movement right is enough.', video: 'Video with a real signer ↗', place: 'The yellow circle in the animation is where the hand goes.',
+    show: '2. Show it to the camera', showTip: 'Keep your face and hand in view. After the countdown, sign it once at a normal pace.',
+    aGo: 'Show “{s}”', hit: '✓ The model recognized the sign', miss: 'The model saw a different sign', want: 'For “{s}” it gave {p}%.', aReady: 'Get ready: {n}', aRec: 'Sign now…', aThink: 'Thinking…',
     aNoHand: 'The hand was barely visible. Keep your hand and face in view and try again.',
     aNoFace: 'Your face was not visible, so the place of the sign was not used; the answer may be worse.',
     hand: 'Hand', auto: 'auto', right: 'right', left: 'left', sawLeft: 'left — mirrored, as in training', sawRight: 'right',
-    top: 'The network thinks this is', others: 'Other options', signs: 'The 25 signs the model knows',
+    top: 'The network thinks this is', others: 'Other options',
     aModel: 'Model: 1D-CNN, 180k parameters. On the test set (4 people it never saw) it recognizes 88–89% of signs.',
     aWarn: 'Trained on smartphone videos; with a webcam and different lighting it may make more mistakes.',
     bWho: 'Coursework by Ksenia Rogova', bSub: 'We record 16 frames of your hand, erase the middle ourselves and compare how a straight line and the network fill it in with what really happened.',
@@ -98,8 +102,8 @@ const TXT = {
 };
 const fmt = (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const num = (x, d, lang) => (lang === 'ru' ? x.toFixed(d).replace('.', ',') : x.toFixed(d));
-const signName = (s, lang) => (lang === 'ru' ? `${s} · ${SIGN_RU[s]}` : s);
 
+let lastPick = 'mom';
 let lang = (() => { try { return localStorage.getItem('signify.ai.lang') || 'ru'; } catch { return 'ru'; } })();
 
 export function viewAI(app) {
@@ -121,12 +125,15 @@ export function viewAI(app) {
       <section class="ai-card a" data-pane="a">
         <p class="eyebrow">${T.aWho}</p>
         <p>${T.aSub}</p>
-        <div class="ai-row"><button class="btn primary" id="a-go">${T.aGo}</button>
+        <h3 class="ai-sub">${T.pick}</h3>
+        <div class="ai-pick">${DL_SIGNS.map((s) => `<button data-pick="${s.id}" title="${esc(s.en)}"><span>${s.emoji}</span><b>${esc(s.en)}</b>${lang === 'ru' ? `<small>${esc(s.ru)}</small>` : ''}</button>`).join('')}</div>
+        <div class="ai-how" id="a-how"></div>
+        <h3 class="ai-sub">${T.show}</h3>
+        <p class="fine">${T.showTip}</p>
+        <div class="ai-row"><button class="btn primary" id="a-go"></button>
           <label class="fine">${T.hand} <select id="a-hand"><option value="auto">${T.auto}</option><option value="right">${T.right}</option><option value="left">${T.left}</option></select></label></div>
         <div class="feedback" id="a-status" hidden></div>
         <div id="a-result"></div>
-        <h3 class="ai-sub">${T.signs}</h3>
-        <div class="ai-signs">${SIGNS.map((s) => `<span class="chip" data-sign="${s}">${esc(signName(s, lang))}</span>`).join('')}</div>
         <p class="fine">${T.aModel} ${T.aWarn}</p>
       </section>
       <section class="ai-card b" data-pane="b" hidden>
@@ -225,13 +232,31 @@ export function viewAI(app) {
   };
   const showA = (res, left, sawFace) => {
     const [best, ...rest] = res;
+    const ok = best.sign === target, want = res.find((r) => r.sign === target);
     $('#a-result').innerHTML = `
-      <div class="ai-answer"><span class="fine">${T.top}</span><b>${esc(best.sign)}</b>${lang === 'ru' ? `<span class="ai-ru">${SIGN_RU[best.sign]}</span>` : ''}<span class="ai-p">${Math.round(best.p * 100)}%</span></div>
+      <p class="ai-verdict ${ok ? 'ok' : 'no'}">${ok ? T.hit : T.miss}${ok ? '' : ` · ${fmt(T.want, { s: esc(target), p: Math.round(want.p * 100) })}`}</p>
+      <div class="ai-answer ${ok ? 'ok' : ''}"><span class="fine">${T.top}</span><b>${DL_BY_ID[best.sign].emoji} ${esc(best.sign)}</b>${lang === 'ru' ? `<span class="ai-ru">${DL_BY_ID[best.sign].ru}</span>` : ''}<span class="ai-p">${Math.round(best.p * 100)}%</span></div>
       <p class="fine">${T.others}:</p>
       ${rest.slice(0, 4).map((r) => `<div class="score-row"><span>${esc(r.sign)}</span><div class="sbar"><i style="width:${(r.p * 100).toFixed(0)}%"></i></div><span>${Math.round(r.p * 100)}%</span></div>`).join('')}
       <p class="fine">${T.hand}: ${left ? T.sawLeft : T.sawRight}${sawFace ? '' : ' · ' + T.aNoFace}</p>`;
-    document.querySelectorAll('.ai-signs .chip').forEach((c) => c.classList.toggle('hit', c.dataset.sign === best.sign));
   };
+
+  // pick a sign → show how it is made
+  let target = lastPick;
+  const pick = (id) => {
+    target = lastPick = id;
+    const s = DL_BY_ID[id];
+    document.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('on', b.dataset.pick === id));
+    $('#a-how').innerHTML = `
+      <div class="ai-how-art"><sign-hand sign="${id}" lang="dl" size="190"></sign-hand></div>
+      <div class="ai-how-text"><p class="fine">${T.howTitle}</p><h3>${s.emoji} ${esc(s.en)}${lang === 'ru' ? ` · ${esc(s.ru)}` : ''}</h3>
+        <p>${esc(lang === 'ru' ? s.howRu : s.howEn)}</p>
+        ${s.two ? `<p class="fine ai-two">✋✋ ${T.two}</p>` : ''}
+        <p class="fine">${WORDS.dl[id].at ? T.place + ' ' : ''}<a href="${videoUrl(s)}" target="_blank" rel="noopener">${T.video}</a></p></div>`;
+    $('#a-go').textContent = fmt(T.aGo, { s: s.en });
+    $('#a-result').innerHTML = ''; status('a', '');
+  };
+  pick(target);
 
   // ---------- N.2 ----------
   $('#b-go').onclick = async () => {
@@ -274,6 +299,8 @@ export function viewAI(app) {
 
   // tabs, language
   const onClick = (e) => {
+    const pk = e.target.closest('[data-pick]');
+    if (pk) pick(pk.dataset.pick);
     const tab = e.target.closest('[data-tab]');
     if (tab) {
       document.querySelectorAll('.ai-tabs button').forEach((x) => x.classList.toggle('on', x === tab));

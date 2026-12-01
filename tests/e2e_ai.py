@@ -39,6 +39,9 @@ async def main():
     await pg.evaluate('''fr=>{window.__fr=fr; let i=0; window.__wi=setInterval(()=>{const f=fr[i%fr.length]; window.__pose=f.hand;
        if(f.face){const a=[]; for(const k of [1,33,263]){const v=f.face[k]; a[k]={x:v[0],y:v[1],z:v[2]};} window.__face=a;} else window.__face=null; i++;},33);}''', frames)
     await pg.click('#ai-cam'); await pg.wait_for_timeout(1200)
+    # pick the sign the simulated recording shows (its Python answer), so the verdict can be checked
+    await pg.click('[data-pick="hello"]'); await pg.wait_for_timeout(300)
+    print('how-to card:', (await pg.inner_text('#a-how'))[:90].replace('\n',' | '), '| animation:', await pg.locator('#a-how sign-hand canvas').count())
     await pg.click('#a-go'); await pg.wait_for_timeout(5600)
     print('N.1 live:', (await pg.inner_text('#a-result'))[:160].replace('\n',' | '))
         # 3) N.2: needs 16 consecutive hand frames -> use a smooth moving hand

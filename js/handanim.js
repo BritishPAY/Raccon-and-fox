@@ -66,6 +66,8 @@ const INK = '#24195e', MARIGOLD = '#ffae1a';
 const ANCH = {
   forehead: { x: 0.42, y: 0.6 }, mouth: { x: 0.05, y: -0.42 }, chin: { x: 0.05, y: -0.88 },
   chest: { x: 0.3, y: -1.8 }, front: { x: 1.15, y: -1.45 }, side: { x: 1.6, y: -0.15 },
+  // used by the neural-nets page (js/dlsigns.js)
+  eye: { x: 0.3, y: 0.12 }, cheek: { x: 0.62, y: -0.3 }, low: { x: 1.35, y: -2.85 },
 };
 const mid = (ps) => ps.reduce((a, p) => ({ x: a.x + p.x / ps.length, y: a.y + p.y / ps.length, z: a.z + p.z / ps.length }), { x: 0, y: 0, z: 0 });
 const REF = {
@@ -100,12 +102,14 @@ function wordFrame(w, el, t) {
     case 'outDown': m.x = 0.3 * k; m.y = -0.9 * k; m.z = -0.8 * k; break;
     case 'circle': m.x = 0.32 * Math.sin(k * Math.PI * 4); m.y = 0.32 * (Math.cos(k * Math.PI * 4) - 1); break;
     case 'wave': m.x = 0.35 * Math.sin(k * Math.PI * 6); break;
+    case 'down': m.y = -0.95 * k; break;
+    case 'brush': m.y = 0.55 * ((k * 3) % 1); break; // short upward strokes, repeated
     default: break;
   }
   const pts = poseFromSpec(spec, { drawing: true });
   const ref = REF[el.alt ? 'palm' : w.ref](pts);
   const offset = { x: pos.x + m.x - ref.x, y: pos.y + m.y - ref.y, z: -0.35 + m.z - ref.z };
-  const trail = ['circle', 'out', 'outDown', 'wave'].includes(w.move) ? (w.ref === 'thumb' ? 4 : w.ref === 'index' ? 8 : 9) : null;
+  const trail = ['circle', 'out', 'outDown', 'wave', 'down'].includes(w.move) ? (w.ref === 'thumb' ? 4 : w.ref === 'index' ? 8 : 9) : null;
   return { spec, offset, sway: 0.1 * Math.sin((lt / WORD_PERIOD) * Math.PI * 2) * form, trail, trailFrom: 1.5, lt, form, at: w.at, sw };
 }
 
