@@ -339,6 +339,9 @@ a.today-stat:hover { background: var(--paper); }
 .ai-how-text h3 { font-size: 1.35rem; margin: 2px 0 6px; }
 .ai-how-text p { margin: 0 0 8px; }
 .ai-two { color: var(--rosa) !important; font-weight: 700; }
+.ai-tests { margin-top: 12px; padding: 10px 14px; border: 2px dashed var(--line); border-radius: var(--r-md); }
+.ai-tests .ai-row { margin: 6px 0 2px; }
+.ai-all { margin-top: 18px; padding-top: 6px; border-top: 2px dashed var(--line); }
 .ai-verdict { margin: 14px 0 0; font-weight: 800; font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.15rem; }
 .ai-verdict.ok { color: var(--agave); }
 .ai-verdict.no { color: var(--rosa); }

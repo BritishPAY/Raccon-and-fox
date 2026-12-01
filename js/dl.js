@@ -10,6 +10,7 @@ const ORT_DIR = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dis
 export const MODEL_A = 'dl/results/A/signify_model.onnx';
 export const SPEC_A = 'dl/results/A/signify_model.json';
 export const MODEL_B = 'dl/results/B/signify_restore.onnx';
+export const SAMPLES = 'dl/results/A/test_samples.json'; // recordings of the 4 test participants (Kaggle)
 
 export const FRAMES = 32;      // config.json → frames
 export const MIN_HAND = 4;     // config.json → min_hand_frames
@@ -164,6 +165,12 @@ export async function restore(input) {
   const d = out.restored.data, D = 63;
   return Array.from({ length: WINDOW }, (_, t) => Array.from(d.slice(t * D, (t + 1) * D)));
 }
+
+// Test recordings: { records: [{ sign, participant, hand, frames: [{ h: 21×3 | null, f: 3×3 | null }] }] }
+// Already in the training videos' coordinates (no webcam rescaling).
+let samplesP = null;
+export const loadSamples = () => (samplesP ??= fetch(SAMPLES).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+export const sampleFeatures = (rec) => signFeatures(rec.frames.map((x) => ({ hand: x.h, face: x.f })), { mirror: rec.hand === 'left_hand' });
 
 // Preload both models (e.g. when the page opens), so the first answer is quick.
 export const warmUp = () => Promise.all([session(MODEL_A), session(MODEL_B), loadSpec()]);

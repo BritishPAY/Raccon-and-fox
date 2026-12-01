@@ -3,7 +3,7 @@
 // N.2 (Рогова Ксения): fill frames where the hand was lost — conv autoencoder vs a straight line.
 // Text is in Russian (for the defense) with an English switch; the rest of the site keeps EN/ES.
 import { camera } from './camera.js';
-import { signFeatures, recognize, restoreInputs, restore, maskedMae, gapMask, warmUp, toDatasetFrame, WINDOW, NOSE, EYE_R, EYE_L } from './dl.js';
+import { signFeatures, recognize, restoreInputs, restore, maskedMae, gapMask, warmUp, toDatasetFrame, loadSamples, sampleFeatures, WINDOW, NOSE, EYE_R, EYE_L } from './dl.js';
 import { $, esc } from './ui.js';
 import { DL_SIGNS, DL_BY_ID, videoUrl } from './dlsigns.js';
 import { WORDS } from './words.js';
@@ -23,6 +23,8 @@ const TXT = {
     tabA: 'N.1 · Какой это жест?', tabB: 'N.2 · Где была рука?',
     aWho: 'Работа Мусанапа Айдемира', aSub: 'Покажите один из 25 жестов. Нейросеть 1D-CNN смотрит на 32 кадра: форму кисти, место руки относительно лица и движение.',
     pick: '1. Выберите жест', howTitle: 'Как показать', two: 'Это жест двумя руками. Модель смотрит только на ведущую руку, поэтому достаточно правильно показать её движение.', video: 'Видео с живым человеком ↗', place: 'Жёлтый кружок на анимации — место, куда идёт рука.',
+    orTest: 'Или проверьте модель на записи этого жеста от человека, которого она не видела при обучении (тестовые участники, носители языка):', rec: 'Запись участника {p}', fromTest: 'Запись тестового участника {p}: носитель языка, модель его не видела.',
+    allTitle: 'Проверка на всех тестовых записях', allGo: 'Распознать все {n} записей', allRes: 'Верно {k} из {n}', allErr: 'Ошибки', allNote: 'Это те же 4 человека, на которых посчитан итоговый результат курсовой.',
     show: '2. Покажите его в камеру', showTip: 'Сядьте так, чтобы в кадре были голова и грудь, показывайте правой рукой. После отсчёта сделайте жест один раз в обычном темпе и опустите руку.',
     aGo: 'Показать «{s}»', hit: '✓ Модель узнала жест', miss: 'Модель увидела другой жест', want: 'Для «{s}» модель дала {p}%.', aReady: 'Приготовьтесь: {n}', aRec: 'Показывайте жест…', aThink: 'Нейросеть думает…',
     aNoHand: 'Рука почти не была видна. Держите руку и лицо в кадре и попробуйте ещё раз.',
@@ -66,6 +68,8 @@ const TXT = {
     tabA: 'N.1 · Which sign?', tabB: 'N.2 · Where was the hand?',
     aWho: 'Coursework by Musanap Aidemir', aSub: 'Show one of 25 signs. The 1D-CNN looks at 32 frames: handshape, where the hand is relative to the face, and movement.',
     pick: '1. Pick a sign', howTitle: 'How to show', two: 'This sign uses two hands. The model only looks at the dominant hand, so showing its movement right is enough.', video: 'Video with a real signer ↗', place: 'The yellow circle in the animation is where the hand goes.',
+    orTest: 'Or test the model on a recording of this sign by someone it never saw in training (test participants, native signers):', rec: 'Participant {p}', fromTest: 'Recording of test participant {p}: a native signer the model never saw.',
+    allTitle: 'Check on all test recordings', allGo: 'Recognize all {n} recordings', allRes: '{k} of {n} correct', allErr: 'Mistakes', allNote: 'The same 4 people the coursework result was measured on.',
     show: '2. Show it to the camera', showTip: 'Sit so your head and chest are in view and sign with your right hand. After the countdown, sign once at a normal pace, then lower your hand.',
     aGo: 'Show “{s}”', hit: '✓ The model recognized the sign', miss: 'The model saw a different sign', want: 'For “{s}” it gave {p}%.', aReady: 'Get ready: {n}', aRec: 'Sign now…', aThink: 'Thinking…',
     aNoHand: 'The hand was barely visible. Keep your hand and face in view and try again.',
@@ -133,7 +137,9 @@ export function viewAI(app) {
         <div class="ai-row"><button class="btn primary" id="a-go"></button>
           <label class="fine">${T.hand} <select id="a-hand"><option value="auto">${T.auto}</option><option value="right">${T.right}</option><option value="left">${T.left}</option></select></label></div>
         <div class="feedback" id="a-status" hidden></div>
+        <div class="ai-tests" id="a-tests" hidden><p class="fine">${T.orTest}</p><div class="ai-row" id="a-test-btns"></div></div>
         <div id="a-result"></div>
+        <div class="ai-all" id="a-all" hidden><h3 class="ai-sub">${T.allTitle}</h3><p class="fine">${T.allNote}</p><button class="btn ghost small" id="a-all-go"></button><div id="a-all-res"></div></div>
         <p class="fine">${T.aModel} ${T.aWarn}</p>
       </section>
       <section class="ai-card b" data-pane="b" hidden>
@@ -232,7 +238,7 @@ export function viewAI(app) {
       showA(res, left, sawFace);
     } catch (e) { console.error('[dl]', e); status('a', T.models.err); } finally { busy = false; count.hidden = true; }
   };
-  const showA = (res, left, sawFace) => {
+  const showA = (res, left, sawFace, from = '') => {
     const [best, ...rest] = res;
     const ok = best.sign === target, want = res.find((r) => r.sign === target);
     $('#a-result').innerHTML = `
@@ -240,7 +246,7 @@ export function viewAI(app) {
       <div class="ai-answer ${ok ? 'ok' : ''}"><span class="fine">${T.top}</span><b>${DL_BY_ID[best.sign].emoji} ${esc(best.sign)}</b>${lang === 'ru' ? `<span class="ai-ru">${DL_BY_ID[best.sign].ru}</span>` : ''}<span class="ai-p">${Math.round(best.p * 100)}%</span></div>
       <p class="fine">${T.others}:</p>
       ${rest.slice(0, 4).map((r) => `<div class="score-row"><span>${esc(r.sign)}</span><div class="sbar"><i style="width:${(r.p * 100).toFixed(0)}%"></i></div><span>${Math.round(r.p * 100)}%</span></div>`).join('')}
-      <p class="fine">${T.hand}: ${left ? T.sawLeft : T.sawRight}${sawFace ? '' : ' · ' + T.aNoFace}</p>`;
+      <p class="fine">${from ? from + ' · ' : ''}${T.hand}: ${left ? T.sawLeft : T.sawRight}${sawFace ? '' : ' · ' + T.aNoFace}</p>`;
   };
 
   // pick a sign → show how it is made
@@ -257,6 +263,38 @@ export function viewAI(app) {
         <p class="fine">${WORDS.dl[id].at ? T.place + ' ' : ''}<a href="${videoUrl(s)}" target="_blank" rel="noopener">${T.video}</a></p></div>`;
     $('#a-go').textContent = fmt(T.aGo, { s: s.en });
     $('#a-result').innerHTML = ''; status('a', '');
+    showTests();
+  };
+  // test recordings of this sign (if the file is in the repository)
+  let samples = null;
+  const showTests = () => {
+    const recs = (samples?.records || []).map((r, i) => ({ r, i })).filter(({ r }) => r.sign === target);
+    $('#a-tests').hidden = !recs.length;
+    $('#a-test-btns').innerHTML = recs.map(({ r, i }) => `<button class="btn ghost small" data-rec="${i}">▶ ${fmt(T.rec, { p: r.participant })}</button>`).join('');
+  };
+  const runRec = async (i) => {
+    const r = samples.records[i];
+    const res = await recognize(sampleFeatures(r));
+    showA(res, r.hand === 'left_hand', r.frames.some((x) => x.f && x.h), fmt(T.fromTest, { p: r.participant }));
+  };
+  loadSamples().then((d) => {
+    if (!d?.records?.length || !document.body.contains(app.querySelector('#a-tests'))) return;
+    samples = d; showTests();
+    $('#a-all').hidden = false; $('#a-all-go').textContent = fmt(T.allGo, { n: d.records.length });
+  });
+  $('#a-all-go').onclick = async () => {
+    if (busy || !samples) return;
+    busy = true;
+    const out = $('#a-all-res'), wrong = [];
+    let k = 0;
+    try {
+      for (const [n, r] of samples.records.entries()) {
+        const [best] = await recognize(sampleFeatures(r));
+        if (best.sign === r.sign) k++; else wrong.push(`${r.sign} → ${best.sign} (${r.participant})`);
+        out.innerHTML = `<p class="ai-verdict">${fmt(T.allRes, { k, n: n + 1 })}</p>`;
+      }
+      out.innerHTML = `<p class="ai-verdict ok">${fmt(T.allRes, { k, n: samples.records.length })}</p>${wrong.length ? `<p class="fine">${T.allErr}: ${wrong.map(esc).join(' · ')}</p>` : ''}`;
+    } catch (e) { console.error('[dl]', e); out.textContent = T.models.err; } finally { busy = false; }
   };
   pick(target);
 
@@ -301,6 +339,8 @@ export function viewAI(app) {
 
   // tabs, language
   const onClick = (e) => {
+    const rb = e.target.closest('[data-rec]');
+    if (rb && !busy) runRec(+rb.dataset.rec).catch((er) => { console.error('[dl]', er); status('a', T.models.err); });
     const pk = e.target.closest('[data-pick]');
     if (pk) pick(pk.dataset.pick);
     const tab = e.target.closest('[data-tab]');

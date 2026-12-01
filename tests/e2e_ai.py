@@ -24,6 +24,10 @@ async def main():
     await pg.route('**/vision_bundle.mjs', lambda r: r.fulfill(status=200, content_type='text/javascript', body=FAKE))
     await pg.route('**/onnxruntime-web@*/dist/**', ort_route)
     await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+    # test recordings: built from the Python fixture (same format as dl/results/A/test_samples.json)
+    SAMPLES={'records':[{'sign':'hello' if not c['mirror'] else 'dad','participant':9000+i,'hand':'left_hand' if c['mirror'] else 'right_hand',
+               'frames':[{'h':f['hand'],'f':f['face']} for f in c['frames']]} for i,c in enumerate(FX['cases'])]}
+    await pg.route('**/dl/results/A/test_samples.json', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(SAMPLES)))
     await pg.goto(URL+'#/ai'); await pg.wait_for_timeout(2500)
     print('models:', await pg.inner_text('.ai-models'))
     # 1) exact parity in the real browser runtime
@@ -43,6 +47,10 @@ async def main():
     await pg.click('#ai-cam'); await pg.wait_for_timeout(1200)
     # pick the sign the simulated recording shows (its Python answer), so the verdict can be checked
     await pg.click('[data-pick="hello"]'); await pg.wait_for_timeout(300)
+    await pg.click('[data-rec]'); await pg.wait_for_timeout(1500)
+    print('test recording:', (await pg.inner_text('#a-result'))[:120].replace('\n',' | '))
+    await pg.click('#a-all-go'); await pg.wait_for_timeout(4000)
+    print('all recordings:', (await pg.inner_text('#a-all-res')).replace('\n',' | '))
     print('how-to card:', (await pg.inner_text('#a-how'))[:90].replace('\n',' | '), '| animation:', await pg.locator('#a-how sign-hand canvas').count())
     await pg.click('#a-go'); await pg.wait_for_timeout(5600)
     print('N.1 live:', (await pg.inner_text('#a-result'))[:160].replace('\n',' | '))
