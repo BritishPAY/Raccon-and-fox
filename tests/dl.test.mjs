@@ -3,7 +3,7 @@
 // made by `python -m tests.make_web_fixture` in dl/). If onnxruntime-web is installed
 // (npm i onnxruntime-web), the ONNX outputs are compared too.
 import { readFileSync } from 'node:fs';
-import { signFeatures, restoreInputs, maskedMae, gapMask, rint, softmax } from '../js/dl.js';
+import { signFeatures, restoreInputs, maskedMae, gapMask, rint, softmax, toDatasetFrame } from '../js/dl.js';
 
 const fx = JSON.parse(readFileSync(new URL('./dl_fixture.json', import.meta.url)));
 let fail = 0;
@@ -13,6 +13,12 @@ const flat = (x) => x.flat(Infinity);
 
 check('rint rounds half to even like numpy', [0.5, 1.5, 2.5, 2.4, 2.6].map(rint).join() === '0,2,2,2,3');
 check('gap mask: 6 erased frames in the middle of 16', gapMask(6).map(Number).join('') === '0000011111100000');
+{ // a 640×480 webcam frame is rescaled to the 3:4 portrait proportions of the training videos
+  const [q] = toDatasetFrame([{ x: 0.3, y: 0.5, z: -0.1 }], 640, 480), k = (640 / 480) / (1944 / 2592);
+  check('webcam 4:3 → training 3:4: x and z ×1.78, y unchanged', Math.abs(q[0] - 0.3 * k) < 1e-12 && q[1] === 0.5 && Math.abs(q[2] + 0.1 * k) < 1e-12 && Math.abs(k - 16 / 9) < 1e-12);
+  const [r] = toDatasetFrame([{ x: 0.3, y: 0.5, z: 0 }], 1944, 2592);
+  check('a portrait 3:4 frame is left as it is', Math.abs(r[0] - 0.3) < 1e-12);
+}
 check('softmax sums to 1', Math.abs(softmax([1, 2, 3]).reduce((a, b) => a + b) - 1) < 1e-12);
 
 const toFrames = (c) => c.frames.map((f) => ({ hand: f.hand, face: f.face }));

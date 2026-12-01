@@ -3,7 +3,7 @@
 // N.2 (Рогова Ксения): fill frames where the hand was lost — conv autoencoder vs a straight line.
 // Text is in Russian (for the defense) with an English switch; the rest of the site keeps EN/ES.
 import { camera } from './camera.js';
-import { signFeatures, recognize, restoreInputs, restore, maskedMae, gapMask, warmUp, WINDOW, NOSE, EYE_R, EYE_L } from './dl.js';
+import { signFeatures, recognize, restoreInputs, restore, maskedMae, gapMask, warmUp, toDatasetFrame, WINDOW, NOSE, EYE_R, EYE_L } from './dl.js';
 import { $, esc } from './ui.js';
 import { DL_SIGNS, DL_BY_ID, videoUrl } from './dlsigns.js';
 import { WORDS } from './words.js';
@@ -23,7 +23,7 @@ const TXT = {
     tabA: 'N.1 · Какой это жест?', tabB: 'N.2 · Где была рука?',
     aWho: 'Работа Мусанапа Айдемира', aSub: 'Покажите один из 25 жестов. Нейросеть 1D-CNN смотрит на 32 кадра: форму кисти, место руки относительно лица и движение.',
     pick: '1. Выберите жест', howTitle: 'Как показать', two: 'Это жест двумя руками. Модель смотрит только на ведущую руку, поэтому достаточно правильно показать её движение.', video: 'Видео с живым человеком ↗', place: 'Жёлтый кружок на анимации — место, куда идёт рука.',
-    show: '2. Покажите его в камеру', showTip: 'Встаньте так, чтобы в кадре были лицо и рука. После отсчёта покажите жест один раз, в обычном темпе.',
+    show: '2. Покажите его в камеру', showTip: 'Сядьте так, чтобы в кадре были голова и грудь, показывайте правой рукой. После отсчёта сделайте жест один раз в обычном темпе и опустите руку.',
     aGo: 'Показать «{s}»', hit: '✓ Модель узнала жест', miss: 'Модель увидела другой жест', want: 'Для «{s}» модель дала {p}%.', aReady: 'Приготовьтесь: {n}', aRec: 'Показывайте жест…', aThink: 'Нейросеть думает…',
     aNoHand: 'Рука почти не была видна. Держите руку и лицо в кадре и попробуйте ещё раз.',
     aNoFace: 'Лицо не было видно — место жеста не учтено, ответ может быть хуже.',
@@ -66,7 +66,7 @@ const TXT = {
     tabA: 'N.1 · Which sign?', tabB: 'N.2 · Where was the hand?',
     aWho: 'Coursework by Musanap Aidemir', aSub: 'Show one of 25 signs. The 1D-CNN looks at 32 frames: handshape, where the hand is relative to the face, and movement.',
     pick: '1. Pick a sign', howTitle: 'How to show', two: 'This sign uses two hands. The model only looks at the dominant hand, so showing its movement right is enough.', video: 'Video with a real signer ↗', place: 'The yellow circle in the animation is where the hand goes.',
-    show: '2. Show it to the camera', showTip: 'Keep your face and hand in view. After the countdown, sign it once at a normal pace.',
+    show: '2. Show it to the camera', showTip: 'Sit so your head and chest are in view and sign with your right hand. After the countdown, sign once at a normal pace, then lower your hand.',
     aGo: 'Show “{s}”', hit: '✓ The model recognized the sign', miss: 'The model saw a different sign', want: 'For “{s}” it gave {p}%.', aReady: 'Get ready: {n}', aRec: 'Sign now…', aThink: 'Thinking…',
     aNoHand: 'The hand was barely visible. Keep your hand and face in view and try again.',
     aNoFace: 'Your face was not visible, so the place of the sign was not used; the answer may be worse.',
@@ -183,7 +183,8 @@ export function viewAI(app) {
       return;
     }
     if (ev.type === 'frame') {
-      const hand = ev.raw ? ev.raw.map((p) => [p.x, p.y, p.z]) : null;
+      const vw = camera.video.videoWidth, vh = camera.video.videoHeight;
+      const hand = ev.raw ? toDatasetFrame(ev.raw, vw, vh) : null;
       if (rec) rec.push({ hand, face: null, handed: ev.handed });
       if (win) {
         if (!hand) { if (win.frames.length) { win.frames = []; status('b', T.bLost); } return; }
@@ -192,7 +193,7 @@ export function viewAI(app) {
       }
     } else if (ev.type === 'face' && rec?.length && ev.landmarks) {
       const lm = ev.landmarks;
-      rec[rec.length - 1].face = [lm[NOSE], lm[EYE_R], lm[EYE_L]].map((p) => [p.x, p.y, p.z]);
+      rec[rec.length - 1].face = toDatasetFrame([lm[NOSE], lm[EYE_R], lm[EYE_L]], camera.video.videoWidth, camera.video.videoHeight);
     }
   });
 
@@ -225,6 +226,7 @@ export function viewAI(app) {
       if (!feats) { status('a', T.aNoHand); $('#a-result').innerHTML = ''; return; }
       status('a', T.aThink);
       const res = await recognize(feats);
+      window.__signifyLast = { target, frames: frames.length, handFrames: frames.filter((f) => f.hand).length, faceFrames: frames.filter((f) => f.face).length, left, size: feats[62], loc: [feats[60], feats[61]], top: res.slice(0, 3) };
       const sawFace = frames.some((f) => f.face && f.hand);
       status('a', '');
       showA(res, left, sawFace);

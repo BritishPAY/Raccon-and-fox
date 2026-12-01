@@ -16,6 +16,16 @@ export const MIN_HAND = 4;     // config.json → min_hand_frames
 export const WINDOW = 16;      // config_restore.json → window
 export const NOSE = 1, EYE_R = 33, EYE_L = 263; // face mesh points used for place and size
 
+// MediaPipe gives x as a share of the frame WIDTH and y as a share of its HEIGHT (z is on the
+// x scale). The training videos (PopSign, Pixel 4A selfie camera, 1944×2592) are portrait 3:4,
+// a webcam is usually landscape 4:3, so the same hand would look 1.8× wider in webcam numbers.
+// Rescale x and z as if the frame had the training videos' proportions; y stays as it is.
+export const DATASET_ASPECT = 1944 / 2592;
+export function toDatasetFrame(points, width, height) {
+  const k = width && height ? width / height / DATASET_ASPECT : 1;
+  return points.map((p) => [p.x * k, p.y, p.z * k]);
+}
+
 // ---------- small numeric helpers (float math, like numpy) ----------
 const norm3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const norm2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

@@ -34,8 +34,10 @@ async def main():
     print('browser top-1 vs python top-1:', res, 'all same:', all(a==b for a,b in res))
     # 2) live N.1 with a looping synthetic recording
     c=FX['cases'][3]
-    frames=[{'hand':[{'x':q[0],'y':q[1],'z':q[2]} for q in f['hand']] if f['hand'] else None,
-             'face': None if not f['face'] else {'1':f['face'][0],'33':f['face'][1],'263':f['face'][2]}} for f in c['frames']]
+    K=(640/480)/(1944/2592)  # the page rescales the fake 640×480 webcam to the training proportions; undo it here
+    P=lambda q: {'x':q[0]/K,'y':q[1],'z':q[2]/K}
+    frames=[{'hand':[P(q) for q in f['hand']] if f['hand'] else None,
+             'face': None if not f['face'] else {k:[q[0]/K,q[1],q[2]/K] for k,q in zip(['1','33','263'],f['face'])}} for f in c['frames']]
     await pg.evaluate('''fr=>{window.__fr=fr; let i=0; window.__wi=setInterval(()=>{const f=fr[i%fr.length]; window.__pose=f.hand;
        if(f.face){const a=[]; for(const k of [1,33,263]){const v=f.face[k]; a[k]={x:v[0],y:v[1],z:v[2]};} window.__face=a;} else window.__face=null; i++;},33);}''', frames)
     await pg.click('#ai-cam'); await pg.wait_for_timeout(1200)
@@ -46,7 +48,7 @@ async def main():
     print('N.1 live:', (await pg.inner_text('#a-result'))[:160].replace('\n',' | '))
         # 3) N.2: needs 16 consecutive hand frames -> use a smooth moving hand
     w=c.get('window') or FX['cases'][3]['window']
-    hand=[[{'x':q[0],'y':q[1],'z':q[2]} for q in h] for h in w['hand']]
+    hand=[[P(q) for q in h] for h in w['hand']]
     await pg.evaluate('''h=>{clearInterval(window.__wi); let i=0; window.__wi=setInterval(()=>{window.__pose=h[i%h.length]; i++;},33);}''', hand)
     await pg.click('[data-tab=b]'); await pg.click('#b-go'); await pg.wait_for_timeout(2500)
     print('N.2 live:', (await pg.inner_text('#b-result'))[:200].replace('\n',' | '))
